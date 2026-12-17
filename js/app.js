@@ -46,10 +46,19 @@ function whoView() {
           <span class="who-avatar">➕</span><span class="who-name">New player</span>
         </button>
       </div>
-      ${ps.length ? `<button class="btn tiny ghost manage" data-manage>Grown-ups: remove a player</button>` : ""}
+      ${ps.length ? `<div class="row center"><button class="btn small ghost" data-edit>✏️ Fix my name or school year</button>
+        <button class="btn tiny ghost manage" data-manage>Grown-ups: remove a player</button></div>` : ""}
     </section>`;
   $$("[data-id]", app).forEach((b) => (b.onclick = () => { sound.good(); store.choose(b.dataset.id); go("#/"); }));
   $("[data-add]", app).onclick = addPlayerView;
+  const ed = $("[data-edit]", app);
+  if (ed) ed.onclick = () => {
+    ed.textContent = "Tap the player to change 👆";
+    $$("[data-id]", app).forEach((b) => {
+      b.classList.add("wobble");
+      b.onclick = () => addPlayerView(store.players().find((x) => x.id === b.dataset.id));
+    });
+  };
   const m = $("[data-manage]", app);
   if (m) m.onclick = () => {
     app.querySelectorAll("[data-id]").forEach((b) => {
@@ -63,15 +72,15 @@ function whoView() {
   };
 }
 
-function addPlayerView() {
-  let avatar = AVATARS[0], colour = COLOURS[0], year = 1;
+function addPlayerView(existing) {
+  let avatar = existing?.avatar || AVATARS[0], colour = existing?.colour || COLOURS[0], year = existing?.year ?? 1;
   app.innerHTML = `
     <section class="page who">
       <a class="back" href="#/who">‹ Back</a>
-      <h1>👋 Hello! Who are you?</h1>
+      <h1>${existing ? "✏️ Change my details" : "👋 Hello! Who are you?"}</h1>
       <div class="card form">
         <label>My name is
-          <input id="name" maxlength="16" autocomplete="off" autocapitalize="words" placeholder="Type your name" />
+          <input id="name" maxlength="16" autocomplete="off" autocapitalize="words" placeholder="Type your name" value="${esc(existing?.name || "")}" />
         </label>
         <div class="label">Pick your buddy</div>
         <div class="pick-row">${AVATARS.map((a) => `<button class="pick ${a === avatar ? "on" : ""}" data-a="${a}">${a}</button>`).join("")}</div>
@@ -79,7 +88,8 @@ function addPlayerView() {
         <div class="pick-row">${COLOURS.map((c) => `<button class="pick dot ${c === colour ? "on" : ""}" data-c="${c}" style="background:${c}"></button>`).join("")}</div>
         <div class="label">School year</div>
         <div class="pick-row">${[["R", 0], ["1", 1], ["2", 2], ["3", 3], ["4", 4], ["5", 5], ["6", 6]].map(([t, y]) => `<button class="pick yr ${y === year ? "on" : ""}" data-y="${y}">${t}</button>`).join("")}</div>
-        <button class="btn huge" data-go>Let's go! 🚀</button>
+        <button class="btn huge" data-go>${existing ? "Save ✓" : "Let's go! 🚀"}</button>
+        ${existing ? `<p class="hint">Your stars and stickers stay the same.</p>` : ""}
       </div>
     </section>`;
   const group = (attr, set) => $$(`[data-${attr}]`, app).forEach((b) => (b.onclick = () => {
@@ -92,6 +102,7 @@ function addPlayerView() {
   $("[data-go]", app).onclick = () => {
     const name = $("#name", app).value.trim();
     if (!name) { $("#name", app).focus(); $("#name", app).classList.add("shake"); return; }
+    if (existing) { store.editPlayer(existing.id, { name, avatar, colour, year }); store.choose(existing.id); go("#/"); return; }
     store.addPlayer({ name, avatar, colour, year });
     celebrate({ emoji: avatar, title: `Welcome, ${name}!`, msg: "Every time you learn something you earn stars ⭐. Collect stars to unlock stickers!" });
     go("#/");

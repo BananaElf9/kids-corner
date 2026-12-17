@@ -39,6 +39,13 @@ export function addPlayer({ name, avatar, year, colour }) {
   save();
   return p;
 }
+export function editPlayer(id, { name, avatar, year, colour }) {
+  const p = state.players.find((x) => x.id === id);
+  if (!p) return;
+  p.name = name.trim().slice(0, 16) || p.name;
+  p.avatar = avatar; p.year = Number(year); p.colour = colour;
+  save();
+}
 export function choose(id) { state.current = id; save(); }
 export function removePlayer(id) {
   state.players = state.players.filter((p) => p.id !== id);

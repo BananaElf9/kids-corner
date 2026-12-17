@@ -1,9 +1,9 @@
 // Offline support: everything the site needs is saved on the iPad the first
 // time it's opened, so it works on a plane. Bump VERSION on every deploy.
-const VERSION = "kids-v1";
+const VERSION = "kids-v2";
 const FILES = [
-  "./", "index.html", "styles.css?v=1", "manifest.json",
-  "js/app.js?v=1", "js/store.js", "js/ui.js", "js/fx.js", "js/quotes.js", "js/explore.js",
+  "./", "index.html", "styles.css?v=2", "manifest.json",
+  "js/app.js?v=2", "js/store.js", "js/ui.js", "js/fx.js", "js/quotes.js", "js/explore.js",
   "js/exploreView.js", "js/memorise.js", "js/games.js", "js/art.js", "js/pictures.js",
   "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png",
 ];
