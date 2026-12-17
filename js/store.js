@@ -98,10 +98,9 @@ export function setBest(game, score) {
   return isBest;
 }
 
-export function saveArt(dataUrl) {
-  update((p) => {
-    p.gallery.unshift({ t: Date.now(), img: dataUrl });
-    p.gallery = p.gallery.slice(0, 24);
-  });
+// Pictures now live in IndexedDB (js/gallery.js). Older versions kept them here;
+// art.js moves them across once and then empties this list.
+export function clearOldGallery(id) {
+  const p = state.players.find((x) => x.id === id);
+  if (p && p.gallery?.length) { p.gallery = []; save(); }
 }
-export function deleteArt(t) { update((p) => { p.gallery = p.gallery.filter((g) => g.t !== t); }); }

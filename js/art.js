@@ -1,5 +1,6 @@
 import { PICTURES, picture } from "./pictures.js";
-import { me, saveArt, deleteArt, addStars } from "./store.js";
+import { me, players, clearOldGallery, addStars } from "./store.js";
+import { listArt, addArt, removeArt } from "./gallery.js";
 import { sound } from "./fx.js";
 import { esc, pick, toast, celebrate, go, $, $$ } from "./ui.js";
 
@@ -12,8 +13,19 @@ const PROMPTS = [
   "a magic tree 🌳", "a monster who is scared of the dark 👻", "Japan's bullet train 🚄", "a lamp shining in the dark 💡",
 ];
 
-export function artHome(root) {
-  const g = me()?.gallery || [];
+// Move pictures saved by the old localStorage version into IndexedDB (once).
+let migrated;
+function migrateOld() {
+  if (!migrated) migrated = (async () => {
+    for (const p of players()) {
+      for (const g of [...(p.gallery || [])].reverse()) await addArt(p.id, g.img);
+      clearOldGallery(p.id);
+    }
+  })().catch(() => {});
+  return migrated;
+}
+
+export async function artHome(root) {
   root.innerHTML = `
     <section class="page">
       <header class="page-head"><h1>🎨 Art Studio</h1><p class="sub">Draw anything, or colour in a picture.</p></header>
@@ -22,24 +34,31 @@ export function artHome(root) {
         <a class="big-tile" href="#/colour" style="--c:#8338ec"><span class="big-tile-emoji">🖍️</span><span class="big-tile-name">Colour in</span><span class="big-tile-blurb">Tap to fill pictures</span></a>
       </div>
       <h2 class="cat-head" style="--c:#ff924c">🖼️ My Gallery</h2>
-      ${g.length ? `<div class="gallery">${g.map((a) => `
+      <div data-gallery></div>
+    </section>`;
+  const box = $("[data-gallery]", root);
+  let g = [];
+  try { await migrateOld(); g = await listArt(me()?.id); }
+  catch { box.innerHTML = `<p class="empty">Couldn't open the Gallery on this device.</p>`; return; }
+  if (!box.isConnected) return;
+  box.innerHTML = g.length ? `<div class="gallery">${g.map((a) => `
         <figure class="art"><img src="${a.img}" alt="">
           <figcaption><a class="btn tiny" href="${a.img}" download="art-${a.t}.jpg">⬇️</a><button class="btn tiny ghost" data-del="${a.t}">🗑️</button></figcaption>
         </figure>`).join("")}</div>`
-      : `<p class="empty">Nothing here yet — your saved drawings will appear here.</p>`}
-    </section>`;
-  $$("[data-del]", root).forEach((b) => (b.onclick = () => { deleteArt(Number(b.dataset.del)); artHome(root); }));
+    : `<p class="empty">Nothing here yet — your saved drawings will appear here.</p>`;
+  $$("[data-del]", root).forEach((b) => (b.onclick = async () => { await removeArt(Number(b.dataset.del)); artHome(root); }));
 }
 
-// Save a canvas as a small JPEG in the gallery (localStorage is small).
-function toGallery(canvas) {
-  const max = 700, k = Math.min(1, max / Math.max(canvas.width, canvas.height));
+// Save a canvas as a JPEG in this player's gallery.
+async function toGallery(canvas) {
+  const max = 1000, k = Math.min(1, max / Math.max(canvas.width, canvas.height));
   const c = document.createElement("canvas");
   c.width = Math.round(canvas.width * k); c.height = Math.round(canvas.height * k);
   const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height);
   g.drawImage(canvas, 0, 0, c.width, c.height);
-  const first = !(me()?.gallery || []).length;
-  saveArt(c.toDataURL("image/jpeg", 0.75));
+  let first;
+  try { await migrateOld(); first = await addArt(me()?.id, c.toDataURL("image/jpeg", 0.85)); }
+  catch { toast("Oops — couldn't save. Try again? 🙈"); return; }
   if (first) { addStars(2); celebrate({ emoji: "🖼️", title: "Your first artwork!", msg: "It's in your Gallery.", stars: 2 }); }
   else { sound.win(); toast("Saved to your Gallery 🖼️"); }
 }
@@ -186,9 +205,14 @@ export function colourView(root, id) {
   $("[data-undo]", root).onclick = () => { const h = history.pop(); if (h) { h[0].setAttribute("fill", h[1]); persist(); } };
   $("[data-reset]", root).onclick = () => { shapes.forEach((s) => s.setAttribute("fill", "#fff")); history.length = 0; persist(); };
   $("[data-save]", root).onclick = () => {
-    const xml = new XMLSerializer().serializeToString(svg).replace("<svg", '<svg xmlns="http://www.w3.org/2000/svg" width="800" height="800"');
+    // Serialise a copy with a fixed size (XMLSerializer already adds xmlns).
+    const copy = svg.cloneNode(true);
+    copy.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+    copy.setAttribute("width", "800"); copy.setAttribute("height", "800");
+    const xml = new XMLSerializer().serializeToString(copy);
     const img = new Image();
     img.onload = () => { const c = document.createElement("canvas"); c.width = c.height = 800; c.getContext("2d").drawImage(img, 0, 0, 800, 800); toGallery(c); };
+    img.onerror = () => toast("Oops — couldn't save. Try again? 🙈");
     img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(xml);
   };
 }
