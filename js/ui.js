@@ -15,7 +15,11 @@ export const shuffle = (arr) => {
 export const rand = (lo, hi) => lo + Math.floor(Math.random() * (hi - lo + 1));
 export const pick = (arr) => arr[(Math.random() * arr.length) | 0];
 
-export function go(hash) { location.hash = hash; }
+// Setting the hash we're already on fires no event, so ask for a redraw ourselves.
+export function go(hash) {
+  if (location.hash === hash) dispatchEvent(new HashChangeEvent("hashchange"));
+  else location.hash = hash;
+}
 
 // Big friendly celebration card.
 export function celebrate({ title = "Amazing!", msg = "", stars = 0, emoji = "🎉", next } = {}) {

@@ -50,7 +50,7 @@ function whoView() {
         <button class="btn tiny ghost manage" data-manage>Grown-ups: remove a player</button></div>` : ""}
     </section>`;
   $$("[data-id]", app).forEach((b) => (b.onclick = () => { sound.good(); store.choose(b.dataset.id); go("#/"); }));
-  $("[data-add]", app).onclick = addPlayerView;
+  $("[data-add]", app).onclick = () => addPlayerView();
   const ed = $("[data-edit]", app);
   if (ed) ed.onclick = () => {
     ed.textContent = "Tap the player to change 👆";
